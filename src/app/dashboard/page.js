@@ -7,6 +7,7 @@ import { collection, doc, getDoc, updateDoc, deleteField, setDoc, serverTimestam
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { auth, db } from '@/lib/firebase';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { Card, CardHeader, CardFooter, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { QuestionDistributionChart } from '@/components/ui/QuestionDistributionChart';
 import {
@@ -652,6 +653,9 @@ const AddQuestionDialog = ({ open, onOpenChange, onSave, questionTypes }) => {
           </div>
 
            <div className="flex justify-end">
+                      <Link href="/prep" className="mr-4 self-center font-medium text-emerald-800 underline">
+                        Leadership Prep
+                      </Link>
                       <ToastButton
                         onClick={() => setShowAddDialog(true)}
                         className="flex items-center space-x-2"

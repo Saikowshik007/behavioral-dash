@@ -23,16 +23,13 @@ if (process.env.NODE_ENV === 'development') {
 const requiredFields = ['apiKey', 'authDomain', 'projectId'];
 const missingFields = requiredFields.filter(field => !firebaseConfig[field]);
 
-if (missingFields.length > 0) {
-  throw new Error(`Missing required Firebase configuration: ${missingFields.join(', ')}`);
-}
-
-// Initialize Firebase
-const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0];
+const app = missingFields.length === 0
+  ? (getApps()[0] ?? initializeApp(firebaseConfig))
+  : null;
 
 // Initialize Firebase services
-const auth = getAuth(app);
-const db = getFirestore(app);
+const auth = app ? getAuth(app) : null;
+const db = app ? getFirestore(app) : null;
 
 // Export the services
 export { auth, db };

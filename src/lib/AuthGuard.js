@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 
@@ -12,11 +13,11 @@ const authRoutes = ['/auth/signin', '/auth/register'];
 
 export function AuthGuard({ children }) {
   const router = useRouter();
+  const path = usePathname();
 
   useEffect(() => {
+    if (!auth) return;
     const unsubscribe = onAuthStateChanged(auth, (user) => {
-      // Get the current path
-      const path = window.location.pathname;
 
       if (user) {
         // If user is logged in and tries to access auth routes, redirect to dashboard
@@ -32,7 +33,17 @@ export function AuthGuard({ children }) {
     });
 
     return () => unsubscribe();
-  }, [router]);
+  }, [path, router]);
+
+  if (!auth && (protectedRoutes.includes(path) || authRoutes.includes(path))) {
+    return (
+      <main className="mx-auto max-w-xl space-y-4 p-8">
+        <h1 className="text-2xl font-semibold">Sign-in is unavailable</h1>
+        <p>Configure Firebase to access the question dashboard.</p>
+        <Link href="/prep" className="text-blue-700 underline">Open Leadership Prep</Link>
+      </main>
+    );
+  }
 
   return children;
 }

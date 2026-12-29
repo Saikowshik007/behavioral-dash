@@ -41,6 +41,12 @@ export default function Home() {
 
                 <div className="space-y-4">
                   <Link
+                    href="/prep"
+                    className="block w-full rounded-lg bg-emerald-800 px-6 py-3 text-center font-medium text-white hover:bg-emerald-900"
+                  >
+                    Open Leadership Prep
+                  </Link>
+                  <Link
                     href="/auth/signin"
                     className="block w-full px-6 py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-lg hover:from-blue-600 hover:to-blue-700 transform hover:-translate-y-0.5 transition-all duration-200 text-center font-medium"
                   >
