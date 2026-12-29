@@ -215,15 +215,14 @@ export default function PrepPage() {
   const [filter, setFilter] = useState('');
   const [tagFilter, setTagFilter] = useState('');
   const [editor, setEditor] = useState(null);
-  const [aiReady, setAiReady] = useState(false);
-  const [accessCode, setAccessCode] = useState('');
+  const [aiConfigured, setAiConfigured] = useState(false);
   const [importing, setImporting] = useState(false);
   const file = useRef(null);
   const previousRequest = useRef(null);
 
   useEffect(() => {
     fetch('/api/prep').then((response) => response.json())
-      .then((data) => setAiReady(data.configured === true)).catch(() => {});
+      .then((data) => setAiConfigured(data.configured === true)).catch(() => {});
     return () => previousRequest.current?.abort();
   }, []);
 
@@ -233,6 +232,7 @@ export default function PrepPage() {
   const match = ranked.find(({ story }) => story.id === selected) ?? ranked.find(({ score }) => score > 0);
   const story = match?.story;
   const scope = user?.uid ?? 'browser';
+  const aiReady = aiConfigured && Boolean(user);
   const resultKey = JSON.stringify([scope, question, story]);
   const activeResult = result?.key === resultKey ? result.value : null;
   const searchable = (value) => value.toLocaleLowerCase().includes(filter.toLocaleLowerCase().trim());
@@ -241,8 +241,10 @@ export default function PrepPage() {
     .sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title));
 
   async function askAI(kind, data, signal) {
+    if (!user) throw new Error('Sign in to use AI drafting.');
+    const token = await user.getIdToken();
     const response = await fetch('/api/prep', {
-      method: 'POST', signal, headers: { 'Content-Type': 'application/json', 'x-prep-access-code': accessCode.trim() },
+      method: 'POST', signal, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
       body: JSON.stringify({ kind, data }),
     });
     const payload = await response.json();
@@ -339,7 +341,6 @@ export default function PrepPage() {
     resetQuestion();
     setEditor(null);
     setSelected('');
-    setAccessCode('');
     try {
       await signOutUser();
     } catch {
@@ -414,7 +415,7 @@ export default function PrepPage() {
                   resetQuestion();
                   setResult({ key: resultKey, value: buildPracticeOutline(story, preset, match.angle) });
                 }}>Use story outline</button> : !library.stories.length && <button className={styles.secondary} onClick={() => openView('library')}>Open story library</button>}
-                {aiReady && <button className={styles.primary} disabled={!question || !story?.reviewed || !accessCode.trim() || busy} onClick={generate}>
+                {aiReady && <button className={styles.primary} disabled={!question || !story?.reviewed || busy} onClick={generate}>
                   <Sparkles size={16} />{busy ? 'Drafting…' : 'Draft with AI'}
                 </button>}
               </div>
@@ -423,7 +424,7 @@ export default function PrepPage() {
           </div>
         ) : (
           <div className={styles.library}>
-            {editor ? <StoryEditor key={scope + (editor.id || 'new')} initial={editor} aiReady={aiReady && Boolean(accessCode.trim())} askAI={askAI}
+            {editor ? <StoryEditor key={scope + (editor.id || 'new')} initial={editor} aiReady={aiReady} askAI={askAI}
               close={() => setEditor(null)} save={async (item) => {
                 await store.saveStory(item, editor.sourceText);
                 setEditor(null);
@@ -460,11 +461,10 @@ export default function PrepPage() {
           </div>
         )}
         <details className={styles.config}>
-          <summary><Sparkles size={16} /> AI connection <span>{aiReady ? 'Available' : 'Offline'}</span></summary>
-          {aiReady ? <div className={styles.form}>
-            <label>Workspace access code<input type="password" autoComplete="off" maxLength={200} value={accessCode} onChange={(e) => setAccessCode(e.target.value)} /></label>
-            <p>The code lasts for this page session. AI sends the selected story and question, or the rough notes you ask it to structure, to OpenAI.</p>
-          </div> : <p>Set OPENAI_API_KEY and PREP_ACCESS_CODE on the server to enable drafting. Story capture and practice outlines are available offline.</p>}
+          <summary><Sparkles size={16} /> AI connection <span>{aiConfigured ? (aiReady ? 'Available' : 'Sign in required') : 'Offline'}</span></summary>
+          {aiReady ? <p>AI sends the selected story and question, or the rough notes you ask it to structure, to OpenAI.</p>
+            : aiConfigured ? <p><Link className={styles.textButton} href="/auth/signin">Sign in to use AI drafting.</Link></p>
+              : <p>Set OPENAI_API_KEY on the server to enable drafting for signed-in users. Story capture and practice outlines are available offline.</p>}
         </details>
       </div>
     </main>

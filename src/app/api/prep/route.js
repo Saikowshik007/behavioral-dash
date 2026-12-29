@@ -1,4 +1,3 @@
-import { createHash, timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { principles, storyFields, storySchema } from '@/lib/prep';
@@ -52,22 +51,38 @@ function respond(data, status = 200) {
 }
 
 function configured() {
-  return Boolean(process.env.OPENAI_API_KEY && process.env.PREP_ACCESS_CODE?.length >= 24);
+  return Boolean(process.env.OPENAI_API_KEY && process.env.NEXT_PUBLIC_FIREBASE_API_KEY);
 }
 
 export function GET() {
   return respond({ configured: configured() });
 }
 
-function authorized(request) {
-  const supplied = request.headers.get('x-prep-access-code') ?? '';
-  const digest = (value) => createHash('sha256').update(value).digest();
-  return timingSafeEqual(digest(supplied), digest(process.env.PREP_ACCESS_CODE));
+async function signedIn(idToken) {
+  const url = new URL('https://identitytoolkit.googleapis.com/v1/accounts:lookup');
+  url.searchParams.set('key', process.env.NEXT_PUBLIC_FIREBASE_API_KEY);
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ idToken }),
+    cache: 'no-store',
+    signal: AbortSignal.timeout(8000),
+  });
+  if (response.status === 400 || response.status === 401) return false;
+  if (!response.ok) throw new Error('Firebase account lookup failed');
+  const { users } = await response.json();
+  return users?.length === 1 && Boolean(users[0].localId) && !users[0].disabled;
 }
 
 export async function POST(request) {
   if (!configured()) return respond({ error: 'AI is not configured on this server.' }, 503);
-  if (!authorized(request)) return respond({ error: 'Enter the workspace access code.' }, 401);
+  const idToken = request.headers.get('authorization')?.match(/^Bearer (\S+)$/i)?.[1];
+  if (!idToken) return respond({ error: 'Sign in to use AI drafting.' }, 401);
+  try {
+    if (!await signedIn(idToken)) return respond({ error: 'Your session expired. Sign in again to use AI.' }, 401);
+  } catch {
+    return respond({ error: 'Could not verify your sign-in. Try again shortly.' }, 503);
+  }
 
   const raw = await request.text();
   if (raw.length > 120000) return respond({ error: 'This request is too long.' }, 413);

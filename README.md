@@ -36,11 +36,10 @@ match /users/{uid}/prepStories/{storyId} {
 
 ### AI drafting
 
-Set `OPENAI_API_KEY` and a long random `PREP_ACCESS_CODE` (at least 24
-characters) in the server environment or `.env.local`. Restart Next.js and
-enter the access code under **AI connection**. Keep the API key server-side.
-The workspace code is kept in memory for the page session. Override the
-default model with `OPENAI_PREP_MODEL` if needed.
+Set `OPENAI_API_KEY` in the server environment or `.env.local` and restart
+Next.js. AI drafting uses the existing Firebase sign-in and project web API
+key. Keep the OpenAI API key server-side. Override the default model with
+`OPENAI_PREP_MODEL` if needed.
 
 Use **Structure notes with AI** to prepare a draft from rough notes or
 **Draft with AI** to answer a question from a reviewed story. Each request
