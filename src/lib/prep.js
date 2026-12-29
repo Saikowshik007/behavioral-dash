@@ -21,6 +21,7 @@ export const storySchema = z.object({
   date: z.string().regex(/^(?:\d{4}-(?:0[1-9]|1[0-2]))?$/),
   tags: z.array(z.enum(principles)).max(principles.length),
   notes: z.string().trim().max(10000),
+  sourceText: z.string().max(20000).default(''),
   situation: detail,
   task: detail,
   action: detail,
@@ -46,7 +47,7 @@ export const librarySchema = z.object({
 export const emptyLibrary = { version: 1, stories: [], associations: [] };
 
 export const emptyStory = {
-  title: '', company: '', date: '', tags: [], notes: '', reviewed: false,
+  title: '', company: '', date: '', tags: [], notes: '', sourceText: '', reviewed: false,
   ...Object.fromEntries(Object.keys(storyFields).map((key) => [key, ''])),
 };
 
@@ -91,7 +92,7 @@ export function rankStories(library, preset, prompt) {
     const index = linked.findIndex(({ storyId }) => storyId === story.id);
     const angle = linked[index]?.angle ?? '';
     const tagMatch = preset && story.tags.includes(preset.tag);
-    const content = significantWords([story.title, story.notes, story.action, story.result, ...story.tags].join(' '));
+    const content = significantWords([story.title, story.notes, story.sourceText, story.action, story.result, ...story.tags].join(' '));
     const overlap = [...words].filter((word) => content.has(word)).length;
     const score = (index === -1 ? 0 : 100 - index) + (tagMatch ? 15 : 0) + Math.min(overlap, 10);
     return { story, score, angle, reason: angle || (tagMatch ? 'Tagged ' + preset.tag : '') };

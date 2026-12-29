@@ -69,50 +69,61 @@ export function usePrepLibrary() {
     setError('');
   }
 
-  async function saveStory(story) {
+  async function saveStory(story, originalSource) {
     if (!library.stories.some(({ id }) => id === story.id) && library.stories.length >= 500) {
       throw new Error('A library can contain up to 500 stories.');
     }
     if (uid) {
-      await setDoc(doc(storyCollection(uid), story.id), { story }, { mergeFields: ['story'] });
+      const { sourceText, ...fields } = story;
+      const updates = sourceText === originalSource ? fields : { ...fields, sourceText };
+      await setDoc(doc(storyCollection(uid), story.id), { story: updates }, { merge: true });
       return;
     }
     saveLocal({ ...local, stories: [...local.stories.filter((item) => item.id !== story.id), story] });
   }
 
   async function importLibrary(value) {
-    const ids = new Set(library.stories.map(({ id }) => id));
-    const incoming = value.stories.filter(({ id }) => {
-      if (ids.has(id)) return false;
-      ids.add(id);
-      return true;
+    const originals = new Map(library.stories.map((story) => [story.id, story]));
+    const unique = new Map(value.stories.map((story) => [story.id, story]));
+    const incoming = [...unique.values()].filter((story) => {
+      const current = originals.get(story.id);
+      return !current || (story.sourceText.trim() && !current.sourceText.trim());
     });
-    if (ids.size > 500) throw new Error('A library can contain up to 500 stories.');
-    if (!incoming.length) return 0;
-    const addedIds = new Set(incoming.map(({ id }) => id));
-    const associations = value.associations.filter((link) => addedIds.has(link.storyId));
+    const newStories = incoming.filter((story) => !originals.has(story.id));
+    if (originals.size + newStories.length > 500) throw new Error('A library can contain up to 500 stories.');
+    if (!incoming.length) return { count: 0, attached: 0 };
     if (uid) {
       return runTransaction(db, async (transaction) => {
         const references = incoming.map((story) => doc(storyCollection(uid), story.id));
         const existing = await Promise.all(references.map((ref) => transaction.get(ref)));
         let count = 0;
+        let attached = 0;
         for (const [index, story] of incoming.entries()) {
-          if (existing[index].exists()) continue;
+          if (existing[index].exists()) {
+            if (story.sourceText.trim() && !existing[index].data().story?.sourceText?.trim()) {
+              transaction.update(references[index], 'story.sourceText', story.sourceText);
+              attached += 1;
+            }
+            continue;
+          }
           transaction.set(references[index], {
-            story, associations: associations.filter((link) => link.storyId === story.id),
+            story, associations: value.associations.filter((link) => link.storyId === story.id),
           });
           count += 1;
         }
-        return count;
-      });
-    } else {
-      saveLocal({
-        ...local,
-        stories: [...local.stories, ...incoming],
-        associations: [...local.associations, ...associations],
+        return { count, attached };
       });
     }
-    return incoming.length;
+    const addedIds = new Set(newStories.map(({ id }) => id));
+    const sources = new Map(incoming.filter(({ id }) => !addedIds.has(id))
+      .map(({ id, sourceText }) => [id, sourceText]));
+    saveLocal({
+      ...local,
+      stories: [...local.stories.map((story) => sources.has(story.id)
+        ? { ...story, sourceText: sources.get(story.id) } : story), ...newStories],
+      associations: [...local.associations, ...value.associations.filter((link) => addedIds.has(link.storyId))],
+    });
+    return { count: newStories.length, attached: sources.size };
   }
 
   async function importPreviousAnswers() {
@@ -122,7 +133,7 @@ export function usePrepLibrary() {
       getDoc(doc(db, 'questions', uid)),
     ]);
     const { skipped, ...converted } = await convertPreviousAnswers(snapshot.data() ?? {});
-    const count = await importLibrary(converted);
+    const { count } = await importLibrary(converted);
     return { count, skipped };
   }
 

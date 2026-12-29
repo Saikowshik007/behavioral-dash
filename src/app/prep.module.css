@@ -96,6 +96,9 @@
 .answer details { margin-top: 10px; }
 .answer summary, .config summary { cursor: pointer; }
 .prose { white-space: pre-wrap; max-width: 78ch; }
+.original { margin-top: 13px; }
+.original summary, .form summary { cursor: pointer; color: var(--green); font-size: .86rem; font-weight: 650; }
+.original .prose { max-height: 26rem; overflow: auto; margin-top: 8px; overflow-wrap: anywhere; }
 .config { border-top: 1px solid var(--line); padding-top: 13px; margin-top: 24px; }
 .config summary { width: fit-content; font-size: .88rem; font-weight: 650; }
 .config summary span { color: var(--muted); font-weight: 450; }

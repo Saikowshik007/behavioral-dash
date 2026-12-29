@@ -13,7 +13,9 @@ are stored in Firestore at `users/{uid}/prepStories/{storyId}`. Without a
 signed-in account, the workspace uses the current browser's local storage.
 Use **Story library → Import JSON** to import a private library file into
 the active workspace. Select **Copy browser stories to Firebase** to copy
-local stories into the signed-in account. Imports skip existing story IDs.
+local stories into the signed-in account. An import can attach a missing
+original write-up to an existing story with the same ID while preserving its
+STAR fields, review status, and existing original text.
 Rehearsal notes are browser-local.
 
 If you used the earlier question dashboard, sign in and choose **Story library
@@ -44,6 +46,8 @@ Use **Structure notes with AI** to prepare a draft from rough notes or
 **Draft with AI** to answer a question from a reviewed story. Each request
 sends the relevant notes or selected story and question to OpenAI. Check
 the generated prose against the source excerpts before rehearsing.
+When a story includes an original write-up, the draft uses that material
+alongside the STAR summary and can cite excerpts from it.
 Story capture and practice outlines work without AI credentials.
 
 First, run the development server:

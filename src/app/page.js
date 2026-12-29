@@ -83,6 +83,11 @@ function StoryEditor({ initial, save, close, askAI, aiReady }) {
         </div>
         <label>Rough notes<textarea rows={4} maxLength={10000} value={form.notes} onChange={(e) => setField('notes', e.target.value)}
           placeholder="What happened? What did you decide or do? What changed?" /></label>
+        <details>
+          <summary>Original write-up</summary>
+          <label className="mt-2">Source text<textarea rows={12} maxLength={20000} value={form.sourceText}
+            onChange={(e) => setField('sourceText', e.target.value)} /></label>
+        </details>
         <div className={styles.actions}>
           {aiReady && <button type="button" className={styles.secondary} onClick={structure} disabled={!form.notes.trim()}><Sparkles size={16} /> Structure notes with AI</button>}
           <button type="button" className={styles.secondary} onClick={() => setDetails(!details)} aria-expanded={details}>
@@ -175,6 +180,10 @@ function Rehearsal({ result, question, story, scope }) {
           {!!result.evidence?.length && <ul>{result.evidence.map((item, index) => <li key={index}>{item}</li>)}</ul>}
           {story.evidence && <p className={styles.prose}>{story.evidence}</p>}
         </details>}
+        {story.sourceText && <details>
+          <summary>Original write-up</summary>
+          <p className={styles.prose}>{story.sourceText}</p>
+        </details>}
       </div>}
       <form className={styles.form} onSubmit={(event) => {
         event.preventDefault();
@@ -228,7 +237,7 @@ export default function PrepPage() {
   const activeResult = result?.key === resultKey ? result.value : null;
   const searchable = (value) => value.toLocaleLowerCase().includes(filter.toLocaleLowerCase().trim());
   const visible = [...library.stories].filter((item) => (!tagFilter || item.tags.includes(tagFilter)) &&
-    [item.title, item.company, item.notes, item.action, item.result, ...item.tags].some(searchable))
+    [item.title, item.company, item.notes, item.sourceText, item.action, item.result, ...item.tags].some(searchable))
     .sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title));
 
   async function askAI(kind, data, signal) {
@@ -272,8 +281,11 @@ export default function PrepPage() {
     setMessage('');
     try {
       const parsed = librarySchema.parse(data);
-      const count = await store.importLibrary(parsed);
-      setMessage(count ? 'Imported ' + count + (count === 1 ? ' story.' : ' stories.') : 'These stories are already in this library.');
+      const { count, attached } = await store.importLibrary(parsed);
+      const messages = [];
+      if (count) messages.push('Imported ' + count + (count === 1 ? ' story.' : ' stories.'));
+      if (attached) messages.push('Attached original write-ups to ' + attached + (attached === 1 ? ' story.' : ' stories.'));
+      setMessage(messages.join(' ') || 'These stories are already in this library.');
     } catch {
       setMessage('Could not import the library. Check the file format and storage permissions.');
     } finally {
@@ -413,7 +425,7 @@ export default function PrepPage() {
           <div className={styles.library}>
             {editor ? <StoryEditor key={scope + (editor.id || 'new')} initial={editor} aiReady={aiReady && Boolean(accessCode.trim())} askAI={askAI}
               close={() => setEditor(null)} save={async (item) => {
-                await store.saveStory(item);
+                await store.saveStory(item, editor.sourceText);
                 setEditor(null);
                 setMessage(item.reviewed ? 'Reviewed story saved.' : 'Story draft saved.');
               }} /> : <>
@@ -436,6 +448,10 @@ export default function PrepPage() {
                   <h2>{item.title}</h2>
                   <p className={styles.summary}>{item.result || item.situation || item.notes || 'Add the details when you’re ready.'}</p>
                   <Tags tags={item.tags} />
+                  {item.sourceText && <details className={styles.original}>
+                    <summary>Original write-up</summary>
+                    <p className={styles.prose}>{item.sourceText}</p>
+                  </details>}
                   <button className={styles.textButton} onClick={() => setEditor(item)}>Review story <ChevronRight size={16} /></button>
                 </article>
               ))}</div>}
