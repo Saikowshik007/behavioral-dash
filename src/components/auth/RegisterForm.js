@@ -18,7 +18,6 @@ export default function RegisterForm() {
   const router = useRouter();
 
   const handleChange = (e) => {
-    console.log('Change event:', e.target.name, e.target.value);
     setFormData(prev => ({
       ...prev,
       [e.target.name]: e.target.value
@@ -66,7 +65,7 @@ export default function RegisterForm() {
         }
 
         if (user) {
-          router.push('/dashboard');
+          router.replace('/');
         }
       } catch (err) {
         setError(err.message || 'Failed to register. Please try again.');

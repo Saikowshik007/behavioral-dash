@@ -1,10 +1,10 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Leadership Prep
 
 ## Getting Started
 
-Open [Leadership Prep](http://localhost:3000/prep) to capture stories, find an
-experience for a question, and rehearse. The existing question dashboard is
-available at [/dashboard](http://localhost:3000/dashboard).
+Open [Leadership Prep](http://localhost:3000) to capture stories, find an
+experience for a question, and rehearse. Old `/dashboard` and `/prep` links
+redirect here.
 
 ### Story storage
 
@@ -16,9 +16,14 @@ the active workspace. Select **Copy browser stories to Firebase** to copy
 local stories into the signed-in account. Imports skip existing story IDs.
 Rehearsal notes are browser-local.
 
+If you used the earlier question dashboard, sign in and choose **Story library
+→ Import previous answers**. This copies your saved answers in as drafts,
+skipping unchanged sample answers and repeated imports. This uses read access
+to your original `questions/{uid}` document.
+
 Add this match inside your current Firestore rules' existing
 `match /databases/{database}/documents` block. Preserve the existing rules
-for profiles and the question dashboard. Review overlapping matches because
+for profiles and reading previously saved answers. Review overlapping matches because
 Firestore grants access when any matching path rule allows it.
 
 ~~~firebase-rules

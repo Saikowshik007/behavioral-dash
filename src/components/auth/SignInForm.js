@@ -28,7 +28,7 @@ export default function SignInForm() {
     }
 
     if (user) {
-      router.push('/dashboard');
+      router.replace('/');
     }
 
     setLoading(false);
@@ -47,7 +47,7 @@ export default function SignInForm() {
     }
 
     if (user) {
-      router.push('/dashboard');
+      router.replace('/');
     }
 
     setLoading(false);

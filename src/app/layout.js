@@ -1,19 +1,15 @@
 import './global.css';
-import { AuthGuard } from '@/lib/AuthGuard'
 
-import { ToastProvider } from '@/components/ui/toast'
+export const metadata = {
+  title: 'Leadership Prep',
+  description: 'Build a story library and practice leadership interview answers.',
+};
 
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
       <body className="font-sans antialiased">
-      <AuthGuard>
-          <ToastProvider>
-        <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
-          {children}
-        </div>
-            </ToastProvider>
-        </AuthGuard>
+        {children}
       </body>
     </html>
   );

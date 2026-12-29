@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
-import { collection, doc, onSnapshot, runTransaction, setDoc } from 'firebase/firestore';
+import { collection, doc, getDoc, onSnapshot, runTransaction, setDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 import { emptyLibrary, librarySchema } from '@/lib/prep';
 
@@ -115,6 +115,17 @@ export function usePrepLibrary() {
     return incoming.length;
   }
 
+  async function importPreviousAnswers() {
+    if (!uid) throw new Error('Sign in to import your previous answers.');
+    const [{ convertPreviousAnswers }, snapshot] = await Promise.all([
+      import('./legacy-stories'),
+      getDoc(doc(db, 'questions', uid)),
+    ]);
+    const { skipped, ...converted } = await convertPreviousAnswers(snapshot.data() ?? {});
+    const count = await importLibrary(converted);
+    return { count, skipped };
+  }
+
   return { user, ready, error: saveError, library, saveStory, importLibrary,
-    browserLibrary: uid ? local : emptyLibrary, canSignIn: Boolean(auth) };
+    importPreviousAnswers, browserLibrary: uid ? local : emptyLibrary, canSignIn: Boolean(auth) };
 }

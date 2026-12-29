@@ -14,7 +14,7 @@ export default function RegisterPage() {
             <div className="md:w-1/2 relative bg-blue-50 p-6 flex flex-col justify-center items-center">
               <div className="w-full max-w-md">
                 <h1 className="text-3xl font-bold text-blue-600 mb-6 text-center">
-                  Join Behavioural Dash
+                  Leadership Prep
                 </h1>
                 <Image
                   src="/register.png"
