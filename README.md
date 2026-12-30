@@ -38,8 +38,9 @@ match /users/{uid}/prepStories/{storyId} {
 
 Set `OPENAI_API_KEY` in the server environment or `.env.local` and restart
 Next.js. AI drafting uses the existing Firebase sign-in and project web API
-key. Keep the OpenAI API key server-side. Override the default model with
-`OPENAI_PREP_MODEL` if needed.
+key. Keep the OpenAI API key server-side. The default model is
+`gpt-6.1-terra`. Set `OPENAI_PREP_MODEL` to use another supported model.
+The retired `gpt-5-mini` and its snapshot use the new default.
 
 Use **Structure notes with AI** to prepare a draft from rough notes or
 **Draft with AI** to answer a question from a reviewed story. Each request
